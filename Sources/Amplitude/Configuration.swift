@@ -36,6 +36,7 @@ public class Configuration {
         public static let networkTrackingOptions = NetworkTrackingOptions.default
         public static let interactionsOptions = InteractionsOptions()
         public static let enableDiagnostics = true
+        public static let forceDisableDiagnostics = false
         public static let enableRequestBodyCompression = false
     }
 
@@ -85,6 +86,12 @@ public class Configuration {
     public let enableAutoCaptureRemoteConfig: Bool
     public var interactionsOptions: InteractionsOptions
     public var enableDiagnostics: Bool
+    /// Permanently disables diagnostics for this instance.
+    ///
+    /// Unlike `enableDiagnostics`, this setting also prevents the diagnostics
+    /// client from subscribing to remote config, so a remote response cannot
+    /// turn diagnostics or crash tracking back on.
+    public let forceDisableDiagnostics: Bool
 
     /// Controls request body compression **only** when a custom `serverUrl` is configured.
     /// When using the SDK's default endpoints, request bodies are always compressed
@@ -92,6 +99,7 @@ public class Configuration {
     public var enableRequestBodyCompression: Bool
 
     let remoteConfigClient: RemoteConfigClient
+    let diagnosticsRemoteConfigClient: RemoteConfigClient?
     let diagnosticsClient: CoreDiagnostics
 
     @available(*, deprecated, message: "Please use the `autocapture` parameter instead.")
@@ -188,6 +196,7 @@ public class Configuration {
         enableAutoCaptureRemoteConfig: Bool = Defaults.enableAutoCaptureRemoteConfig,
         interactionsOptions: InteractionsOptions = Defaults.interactionsOptions,
         enableDiagnostics: Bool = Defaults.enableDiagnostics,
+        forceDisableDiagnostics: Bool = Defaults.forceDisableDiagnostics,
         enableRequestBodyCompression: Bool = Defaults.enableRequestBodyCompression,
     ) {
         let normalizedInstanceName = Configuration.getNormalizeInstanceName(instanceName)
@@ -201,17 +210,19 @@ public class Configuration {
         self.logLevel = logLevel
         self.loggerProvider = loggerProvider
         self.serverZone = serverZone
-        self.enableDiagnostics = enableDiagnostics
+        self.forceDisableDiagnostics = forceDisableDiagnostics
+        self.enableDiagnostics = forceDisableDiagnostics ? false : enableDiagnostics
         self.remoteConfigClient = RemoteConfigClient(apiKey: self.apiKey,
                                                      serverZone: self.serverZone,
                                                      instanceName: self.instanceName,
                                                      logger: self.loggerProvider)
+        self.diagnosticsRemoteConfigClient = forceDisableDiagnostics ? nil : self.remoteConfigClient
         self.diagnosticsClient = DiagnosticsClient(apiKey: self.apiKey,
                                                    serverZone: self.serverZone,
                                                    instanceName: self.instanceName,
                                                    logger: self.loggerProvider,
                                                    enabled: self.enableDiagnostics,
-                                                   remoteConfigClient: self.remoteConfigClient)
+                                                   remoteConfigClient: self.diagnosticsRemoteConfigClient)
         self.storageProvider = storageProvider
         ?? PersistentStorage(storagePrefix: PersistentStorage.getEventStoragePrefix(apiKey, normalizedInstanceName), logger: self.loggerProvider, diagonostics: self.diagonostics, diagnosticsClient: self.diagnosticsClient)
         self.identifyStorageProvider = identifyStorageProvider

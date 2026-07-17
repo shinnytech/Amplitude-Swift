@@ -18,6 +18,33 @@ final class ConfigurationTests: XCTestCase {
             configuration.apiKey,
             apiKey
         )
+        XCTAssertFalse(configuration.forceDisableDiagnostics)
+        XCTAssertTrue(configuration.enableDiagnostics)
+        XCTAssertNotNil(configuration.diagnosticsRemoteConfigClient)
+    }
+
+    func testForceDisableDiagnosticsRemovesRemoteConfigSubscription() {
+        let configuration = Configuration(
+            apiKey: apiKey,
+            enableDiagnostics: true,
+            forceDisableDiagnostics: true
+        )
+
+        XCTAssertTrue(configuration.forceDisableDiagnostics)
+        XCTAssertFalse(configuration.enableDiagnostics)
+        XCTAssertNil(configuration.diagnosticsRemoteConfigClient)
+    }
+
+    func testDefaultBehaviorPreservesDisabledInitialState() {
+        let configuration = Configuration(
+            apiKey: apiKey,
+            enableDiagnostics: false,
+            forceDisableDiagnostics: false
+        )
+
+        XCTAssertFalse(configuration.forceDisableDiagnostics)
+        XCTAssertFalse(configuration.enableDiagnostics)
+        XCTAssertNotNil(configuration.diagnosticsRemoteConfigClient)
     }
 
     func testConfigurationIsValid() {
