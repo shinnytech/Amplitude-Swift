@@ -52,6 +52,38 @@ class AutocaptureRemoteConfigTests: XCTestCase {
         RemoteConfigClient.resetStorage(instanceName: instanceName)
     }
 
+    func testForceDisableDiagnosticsIgnoresRemoteEnablement() {
+        resetStorage()
+        let apiKey = uniqueApiKey()
+        RemoteConfigClient.setNextFetchedRemoteConfig([
+            "diagnostics": [
+                "iosSDK": [
+                    "enabled": true,
+                    "sampleRate": 1.0,
+                    "availabilities": [
+                        "CrashTracking": "1.0.0",
+                    ],
+                ],
+            ],
+        ], forApiKey: apiKey)
+
+        let configuration = Configuration(
+            apiKey: apiKey,
+            instanceName: uniqueInstanceName(),
+            enableDiagnostics: true,
+            forceDisableDiagnostics: true
+        )
+
+        wait(for: [configuration.remoteConfigClient.didFetchRemoteExpectation], timeout: 15)
+
+        XCTAssertTrue(configuration.forceDisableDiagnostics)
+        XCTAssertFalse(configuration.enableDiagnostics)
+        XCTAssertNil(
+            configuration.diagnosticsRemoteConfigClient,
+            "Diagnostics must not receive the client that fetched the enabling remote config"
+        )
+    }
+
     func testSessionsTurnsOnFromRemoteConfig() {
         resetStorage()
         let apiKey = uniqueApiKey()

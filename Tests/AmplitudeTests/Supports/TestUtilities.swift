@@ -342,6 +342,12 @@ actor FakeDiagnosticsClient: CoreDiagnostics {
 
     init() { }
 
+    var didLastRunCrash: Bool { false }
+
+    func getTag(name: String) async -> String? { nil }
+
+    func getTags() async -> [String: String] { [:] }
+
     func setTag(name: String, value: String) { }
 
     func setTags(_ tags: [String: String]) { }
